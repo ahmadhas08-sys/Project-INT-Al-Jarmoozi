@@ -19,12 +19,10 @@ Project ID: 2026-LG-05
 
 ## Specification summary
 
-- Multiple Projects, fragmented information
-- Different custom fields and priorities
-- Limited historical visibility
-- Unified read-only monitoring
+Different fields and priorities make cross-project monitoring difficult.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 12, "rankSpacing": 18, "diagramPadding": 4}}}%%
 flowchart LR
  A[Website] --> D[Observatory]
  B[Mobile] --> D
@@ -36,6 +34,7 @@ flowchart LR
 ## Main user journeys and requirements
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 12, "rankSpacing": 18, "diagramPadding": 4}}}%%
 flowchart LR
  A[Connect] --> B[Select]
  B --> C[Map]
@@ -43,10 +42,9 @@ flowchart LR
  D --> E[Inspect]
 ```
 
-- Personal work
-- Team comparison
-- Read-only wall summary
-- Monitoring indicators and historical changes
+**Views:** Personal · Team · Wall
+
+**Insights:** Monitoring flags and historical changes
 
 ---
 
@@ -64,16 +62,16 @@ Explicit mappings; unsupported values remain unknown.
 ## Initial technical proposal
 
 ```mermaid
-flowchart TD
- U[Authorized user] --> S[SvelteKit / TypeScript]
- S --> G[GitHub GraphQL API]
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 12, "rankSpacing": 18, "diagramPadding": 4}}}%%
+flowchart LR
+ U[User] --> S[SvelteKit]
  S --> D[(PocketBase)]
- C[Scheduled collector] --> G
- C --> N[Normalize and compare]
- N --> D
+ S --> G[GitHub API]
+ G --> C[Collector]
+ C --> D
 ```
 
-Read-only integration; persistent history.
+**TypeScript:** server and collector. **GraphQL:** read-only API.
 
 ---
 
@@ -93,6 +91,7 @@ Read-only integration; persistent history.
 ## Background monitoring
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 12, "rankSpacing": 18, "diagramPadding": 4}}}%%
 flowchart LR
  A[Collect] --> B[Normalize]
  B --> C[Compare]
@@ -104,38 +103,34 @@ flowchart LR
 | 10:00 | In Progress |
 | 11:00 | Done |
 
-- Independent of browser activity
-- Proposed hourly collection
-- Configurable stale threshold
-- Observed differences, not every edit
+Hourly collection without an open browser.
+
+Observed differences, not every edit.
 
 ---
 
 ## Security and access
 
 ```mermaid
-flowchart TD
- A[GitHub authorization] --> B[Server access checks]
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 12, "rankSpacing": 18, "diagramPadding": 4}}}%%
+flowchart LR
+ A[GitHub auth] --> B[Access checks]
  B --> C[Personal]
  B --> D[Team]
  B --> E[Wall summary]
 ```
 
-- Server-side credentials
-- Application roles never override GitHub permissions
-- Deny unauthorized or uncertain access
+Server-side credentials. Deny unauthorized or uncertain access.
 
 ---
 
 ## Semester-2 implementation plan
 
-```mermaid
-flowchart TD
- A[API and authentication] --> B[Storage and mapping]
- B --> C[Collection and monitoring]
- C --> D[Dashboards]
- D --> E[Testing and deployment]
-```
+1. API and authentication
+2. Storage and field mapping
+3. Collection and monitoring
+4. Dashboards
+5. Testing and deployment
 
 Mandatory functionality first; optional AI afterward.
 
@@ -145,13 +140,12 @@ Mandatory functionality first; optional AI afterward.
 
 | Risk | Planned validation |
 | --- | --- |
-| GitHub permissions | Authorization and revocation tests |
-| API limits | Pagination and collection tests |
-| Historical accuracy | Observation comparison tests |
-| Data privacy | Access-control tests |
-| Hosting reliability | Restart and recovery tests |
+| Permissions and privacy | Access and revocation tests |
+| API limits | Pagination tests |
+| Historical accuracy | Compare observations |
+| Hosting reliability | Restart and recovery |
 
-Proposed architecture; feasibility to be validated.
+*Feasibility to be validated next semester.*
 
 ---
 
