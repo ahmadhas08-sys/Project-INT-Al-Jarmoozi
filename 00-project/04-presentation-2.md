@@ -12,11 +12,6 @@ Project ID: 2026-LG-05
 
 ---
 
-<!-- 2xl -->
-[prmd.atom-forge.eu/docs](https://prmd.atom-forge.eu/docs)
-
----
-
 ## Specification summary
 
 Different fields and priorities make cross-project monitoring difficult.
