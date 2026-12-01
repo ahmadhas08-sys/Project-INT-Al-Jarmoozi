@@ -153,7 +153,46 @@ flowchart TD
   Team --> Changes[Recent changes]
 ```
 
-**Wireframe plan (not yet approved):** create one low-fidelity wireframe each for Project Selection / Mapping, Personal Dashboard, Team Dashboard, and Wall View. Validate that a viewer can identify the most important flagged work without reading technical documentation.
+### Initial low-fidelity wireframes
+
+Illustrative values only; not measured results.
+
+```text
++------------------------------------------+
+| CONNECTIONS / FIELD MAPPING              |
+| Website [Connected] Mobile [Connected]   |
+| [+ Add project]                          |
+| Doing -> In Progress | P1 -> High        |
+| Assignees -> Assignee | Deadline -> Due  |
+| [Preview mapping] [Save mapping]         |
++------------------------------------------+
+
++------------------------------------------+
+| PERSONAL | Team | Wall | Changes         |
+| My work: Active 5 | Overdue 1 | Stale 2   |
+| Fix login    Website   Overdue [Details] |
+| Update UI    Mobile    Stale   [Details] |
+| Last successful collection: 10:00       |
++------------------------------------------+
+
++------------------------------------------+
+| Personal | TEAM | Wall | Changes         |
+| Project      Overdue   Stale   Blocked   |
+| Website         2        1       0       |
+| Mobile         N/A       2       1       |
+| [Inspect items] [Recent changes]         |
+| N/A: due-date mapping unavailable        |
++------------------------------------------+
+
++------------------------------------------+
+| PORTFOLIO OVERVIEW (READ ONLY)            |
+| Projects: 2                              |
+| Overdue: 2* | Stale: 3 | Blocked: 1       |
+| *Partial coverage: Mobile unsupported    |
+| Last successful collection: 10:00       |
++------------------------------------------+
+```
+Validate navigation, readability, flag interpretation and access restrictions during implementation.
 
 ## 6. Non-functional requirements
 
@@ -185,4 +224,100 @@ Quantitative performance and data-retention targets remain to be agreed after in
 
 ## 8. Initial technical specification proposal
 
-**Deferred to Presentation 2 / the later semester-1 technical proposal.** The official brief requires TypeScript and the official GitHub Projects v2 API, including GraphQL where appropriate. Candidate architecture, storage of historical observations, scheduling, authentication approach, technology alternatives, cost, deployment, and feasibility tests will be researched and justified rather than selected without evidence.
+### Proposed solution
+A read-only SvelteKit/TypeScript web application retrieves authorized GitHub Projects v2 data, normalizes custom fields, retains historical observations and displays personal, team and wall dashboards. A scheduled collector operates independently of browser activity. GitHub remains the system of record.
+
+### Technology direction
+| Area | Candidate | Reason | Risk |
+| --- | --- | --- | --- |
+| Web application | SvelteKit / TypeScript | Shared language for UI and server | Server deployment |
+| Integration | GitHub GraphQL API | Projects v2 fields and items | Permissions and pagination |
+| Storage | PocketBase / SQLite | Queryable configuration and history | Persistent hosting, backups and version compatibility |
+| Collection | Scheduled TypeScript worker | Unattended monitoring | Scheduling reliability |
+| Testing | Vitest | Deterministic rule tests | Integration tests also needed |
+
+### Initial architecture sketch
+```mermaid
+flowchart TD
+ U[Authorized user] --> S[SvelteKit server]
+ S --> G[GitHub GraphQL API]
+ S --> D[(PocketBase)]
+ C[Scheduled collector] --> G
+ C --> N[Normalize and compare]
+ N --> D
+```
+
+### API integration
+Investigate user and organization projectV2/projectsV2 queries, fields, items, fieldValues and accessible issue/PR/draft content. Follow pageInfo.hasNextPage and endCursor for all paginated connections, including nested fields and assignees. Use stable node IDs. Handle GraphQL errors even on HTTP 200, rate limits and bounded retries. Mutations such as updateProjectV2ItemFieldValue and addProjectV2ItemById are available but will not be used. Evaluate OAuth authorization (including read:project and necessary source-content permissions) and GitHub App read-only permissions; validate personal and organization access separately and minimize granted permissions.
+
+### Historical storage alternatives
+| Criterion | PocketBase and scheduled collector | GitHub Actions and private repository snapshots |
+| --- | --- | --- |
+| History | Structured records | Versioned files |
+| Configuration | Application-managed records | Files or separate storage |
+| Queries | Database filtering | Additional processing |
+| Infrastructure | Persistent backend | Scheduled workflows |
+| Limitations | Hosting, backup, upgrades | Delayed or dropped runs, repository growth, difficult per-user access |
+
+Prefer PocketBase for the MVP because configurable mappings and permission-filtered historical queries are central requirements. GitHub Actions remains an alternative scheduler or feasibility prototype. Never publish sensitive snapshots. Compare hosting costs and retention requirements before implementation.
+
+### Common model
+User (GitHub identity), Monitored Project (source ID), Project Access (user, project, role), Field Mapping (source field/option IDs, canonical values, version), Collection Run (time and outcome), Observation (project/item ID, normalized status, priority, assignee IDs, optional due date, timestamp, mapping version), Detected Change (old/new observation references and detection time). Keep unsupported, empty and inaccessible values distinct. For example, Doing and Active map to In Progress, and P1 and Urgent map to High, only when explicitly configured.
+
+### Background collection and monitoring
+```mermaid
+flowchart LR
+ A[Collect] --> B{Complete?}
+ B -- Yes --> C[Normalize]
+ C --> D[Compare]
+ D --> E[Store]
+ B -- No --> F[Preserve data and report error]
+```
+Proposed collection interval: 60 minutes. Stage complete paginated runs before publishing; incomplete runs do not overwrite valid observations. Compare consecutive successful observations with compatible mapping versions. First observation establishes a baseline; mapping changes reset it. Missing items are not assumed closed. History records observed differences, not every intermediate edit.
+
+| Indicator | Rule |
+| --- | --- |
+| Stale | Open item without observed relevant change for longer than configured threshold; adequate reliable history required |
+| Overdue | Open item with known due date before evaluation date |
+| Soon due | Open item with known due date within upcoming window |
+| Blocked | Explicit blocked mapping |
+| Unassigned | Supported empty assignee list |
+| High priority | Explicit high-priority mapping |
+
+Proposed defaults: stale 10 days, soon due 7 days, configurable. Use a documented portfolio time zone. Relevant changes include status, priority, assignee and due date where supported. Reset unreliable stale baselines after collection gaps. Feed includes changes when either comparable observation is high priority. Unsupported indicators are unknown, not zero.
+
+### Authentication and authorization
+Server checks session, application grants, GitHub authorization and source-content visibility. Contributors see authorized personal work; team leads see permitted projects; administrators configure authorized connections; wall viewers see explicitly authorized read-only summaries. Never bypass GitHub permissions with cached history. Deny private data when authorization cannot be established. Validate aggregate sharing permissions before enabling wall views. Credentials remain server-side, encrypted at rest with a separate server-held key, never committed or exposed to browsers.
+
+### Deployment
+Proposed server-capable SvelteKit host, persistent PocketBase volume and scheduled worker. Validate uptime, backup/restore, credential management, API consumption, hosting cost and retention. PocketBase version compatibility is a risk; pin and test upgrades.
+
+### Feasibility and technical risks
+| Risk | Validation planned for semester 2 | Fallback |
+| --- | --- | --- |
+| Personal and organization permissions | Read both test project types and revoke access | Revise connection approach with supervisor |
+| Pagination and limits | Multi-page and rate-limit tests | Smaller batches and slower collection |
+| Mapping inconsistency | Two contrasting projects | Explicit unsupported values |
+| Collection failures | Simulated API failures | Preserve history and warn |
+| Private data exposure | Denied/revoked access and wall tests | Deny uncertain access |
+| Hosting reliability | Restart and backup tests | Alternative persistent backend |
+| Incomplete history | Simulate intermediate changes | Explain observation limitations |
+
+### Semester-2 implementation plan
+1. Validate API authentication, permissions and pagination.
+2. Implement storage, project selection and normalization.
+3. Implement scheduled collection, history and monitoring rules.
+4. Build personal, team and wall dashboards and change feed.
+5. Test security, reliability, usability and deployment; document evaluation.
+6. Consider optional AI summaries only after mandatory features.
+
+### Research references
+- [GitHub Projects API](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects)
+- [GraphQL pagination](https://docs.github.com/en/graphql/guides/using-pagination-in-the-graphql-api)
+- [GraphQL rate limits](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)
+- [GitHub Actions workflow syntax](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions)
+- [PocketBase](https://pocketbase.io/docs/)
+- [SvelteKit](https://svelte.dev/docs/kit)
+- [Vitest](https://vitest.dev/guide/)
+
+All technology choices and defaults are initial proposals, not validated implementations.
