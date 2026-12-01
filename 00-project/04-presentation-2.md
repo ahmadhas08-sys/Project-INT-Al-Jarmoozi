@@ -24,9 +24,7 @@ Different fields and priorities make cross-project monitoring difficult.
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 12, "rankSpacing": 18, "diagramPadding": 4}}}%%
 flowchart LR
- A[Website] --> D[Observatory]
- B[Mobile] --> D
- C[Infrastructure] --> D
+ A[Multiple GitHub Projects] --> B[Field mapping] --> D[Unified observatory]
 ```
 
 ---
@@ -64,14 +62,12 @@ Explicit mappings; unsupported values remain unknown.
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 12, "rankSpacing": 18, "diagramPadding": 4}}}%%
 flowchart LR
- U[User] --> S[SvelteKit]
- S --> D[(PocketBase)]
- S --> G[GitHub API]
- G --> C[Collector]
- C --> D
+ G[GitHub API] --> C[Collector] --> D[(PocketBase)] --> S[SvelteKit] --> U[Browser]
 ```
 
 **TypeScript:** server and collector. **GraphQL:** read-only API.
+
+Server also checks GitHub authorization before displaying data.
 
 ---
 
@@ -114,13 +110,12 @@ Observed differences, not every edit.
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 12, "rankSpacing": 18, "diagramPadding": 4}}}%%
 flowchart LR
- A[GitHub auth] --> B[Access checks]
- B --> C[Personal]
- B --> D[Team]
- B --> E[Wall summary]
+ A[GitHub permissions] --> B[Server checks] --> C[Permitted views]
 ```
 
-Server-side credentials. Deny unauthorized or uncertain access.
+Personal · Team · Wall
+
+Server-side credentials; deny unauthorized access.
 
 ---
 
