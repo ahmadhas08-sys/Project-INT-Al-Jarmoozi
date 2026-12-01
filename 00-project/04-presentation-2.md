@@ -31,18 +31,9 @@ Neptun: Y8AJ2T · Supervisor: Gergely Laborci · Project ID: 2026-LG-05
 
 # One view across different GitHub Projects
 
-<!-- @columns 3 -->
-### The problem
-Projects use different custom fields and require manual comparison.
-
-<!-- @col-break -->
-### The solution
-A **read-only monitoring layer** with common meanings and historical observations.
-
-<!-- @col-break -->
-### The boundary
-GitHub stays the source of truth; the application **never edits source items**.
-<!-- @columns -->
+| Problem | Proposed solution | Boundary |
+| --- | --- | --- |
+| Different fields and manual comparison | Read-only monitoring with common meanings and history | GitHub remains the source of truth |
 
 <!-- @callout info -->
 **Example:** Website “Doing” and Mobile “Active” can both mean “In Progress” after explicit mapping.
@@ -87,6 +78,8 @@ GitHub stays the source of truth; the application **never edits source items**.
 
 ***
 
+<!-- @set-align left -->
+
 ### Missing information
 **Given** a Project without a mapped due date,  
 **when** the dashboard loads,  
@@ -109,10 +102,11 @@ GitHub stays the source of truth; the application **never edits source items**.
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 10, "rankSpacing": 14, "diagramPadding": 4}}}%%
 flowchart LR
- A["GitHub Projects v2"] --> B["Collector"]
- B --> C["PocketBase history"]
+ A["GitHub Projects v2"] --> B["Scheduled collector"]
+ B --> C[("PocketBase history")]
  C --> D["SvelteKit server"]
  D --> E["Browser dashboards"]
+ D -. "Access checks" .-> A
 ```
 
 **TypeScript** for app and worker · **GraphQL** for read-only access
@@ -156,8 +150,11 @@ Collection continues without an open browser. Server routes enforce access.
 
 ***
 
+<!-- @set-align left -->
+
 ### Integration checks
 - **Pagination:** fetch every required page
+- **Authorization:** OAuth or GitHub App (to validate)
 - **Permissions:** personal vs organization Projects
 - **Failures:** authentication, rate limits, API errors
 
@@ -264,6 +261,8 @@ Never silently guess unsupported values.
 
 ***
 
+<!-- @set-align left -->
+
 ### If access is denied
 - Enforce **GitHub + application permissions**
 - Recheck access to cached history
@@ -271,6 +270,26 @@ Never silently guess unsupported values.
 
 <!-- @note -->
 > History introduces two important risks. First, the collector may fail or be rate limited, so the previous data remains available only with an obvious freshness warning for users who are still authorized. Second, saving data locally does not give us permission to share it forever. Server checks must enforce both app roles and source authorization. A wall display is read-only and can show only summaries explicitly permitted for its viewers. When access is uncertain, protected data should be denied rather than shown from cache.
+
+---
+
+<!-- @slide Quality and verification -->
+<!-- @slide-theme slate amber slate -->
+<!-- @set-align left -->
+<!-- @scale 78% -->
+# How will I verify the system?
+
+| Quality | Planned acceptance check |
+| --- | --- |
+| Security | Denied or revoked viewers receive no protected data |
+| Correctness | Same input and configuration produce the same flags |
+| Reliability | Failed collection preserves last valid observations |
+| Integration | Retrieve all pages from two contrasting Projects |
+
+Performance and retention targets will follow representative measurements.
+
+<!-- @note -->
+> These are planned tests, not results. Security checks include revocation and server-side credentials. Rule tests use fixed input and evaluation time. Failure tests ensure incomplete collections cannot overwrite valid history. Performance and retention targets remain open until representative project sizes are measured.
 
 ---
 
